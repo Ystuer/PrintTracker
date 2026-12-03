@@ -9,11 +9,12 @@ public class Filament
     public string Color { get; private set; }
     public Material Material { get; private set; }
     public double DiameterMm { get; private set; }
+    public const double DefaultDiameterMm = 1.75;
     public double SpoolWeightGrams { get; private set; }
     public double RemainingWeightGrams { get; private set; }
     public decimal PricePerKg { get; private set; }
 
-    public Filament(string brand, string color, Material material, double spoolWeightGrams, decimal pricePerKg, double diameterMm = 1.75)
+    public Filament(string brand, string color, Material material, double spoolWeightGrams, decimal pricePerKg, double diameterMm = DefaultDiameterMm)
     {
         ArgumentException.ThrowIfNullOrEmpty(brand);
         ArgumentException.ThrowIfNullOrEmpty(color);

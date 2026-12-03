@@ -1,6 +1,27 @@
 @PrintTracker.Api_HostAddress = http://localhost:5181
 
-GET {{PrintTracker.Api_HostAddress}}/weatherforecast/
+GET {{PrintTracker.Api_HostAddress}}/api/filaments
 Accept: application/json
 
 ###
+
+POST {{PrintTracker.Api_HostAddress}}/api/filaments
+Content-Type: application/json
+
+{
+  "brand": "",
+  "color": "Black",
+  "material": "PLA",
+  "spoolWeightGrams": 1000,
+  "PricePerKg": 19.99
+}
+
+###
+
+GET {{PrintTracker.Api_HostAddress}}/api/filaments/1
+Content-Type: application/json
+
+###
+
+GET {{PrintTracker.Api_HostAddress}}/api/filaments/999
+Content-Type: application/json
