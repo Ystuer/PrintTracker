@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="src/PrintTracker.Api/PrintTracker.Api.csproj" />
+  <Project Path="src/PrintTracker.Application/PrintTracker.Application.csproj" />
+  <Project Path="src/PrintTracker.Domain/PrintTracker.Domain.csproj" />
+  <Project Path="src/PrintTracker.Infrastructure/PrintTracker.Infrastructure.csproj" />
+  <Project Path="tests/PrintTracker.Tests/PrintTracker.Tests.csproj" />
+</Solution>
