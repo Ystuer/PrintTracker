@@ -1,27 +1,124 @@
 @PrintTracker.Api_HostAddress = http://localhost:5181
+@host = {{PrintTracker.Api_HostAddress}}
 
-GET {{PrintTracker.Api_HostAddress}}/api/filaments
-Accept: application/json
+### ───────────── Setup ─────────────
 
-###
-
-POST {{PrintTracker.Api_HostAddress}}/api/filaments
+### Create filament
+POST {{host}}/api/filaments
 Content-Type: application/json
 
 {
-  "brand": "",
+  "brand": "eSun",
   "color": "Black",
   "material": "PLA",
   "spoolWeightGrams": 1000,
-  "PricePerKg": 19.99
+  "pricePerKg": 19.99
+}
+
+### Create printer
+POST {{host}}/api/printers
+Content-Type: application/json
+
+{
+  "name": "My Ender",
+  "model": "Ender 3 Pro",
+  "nozzleDiameterMm": 0.4
+}
+
+### ───────────── Happy flow ─────────────
+
+### Create print job (Planned)
+POST {{host}}/api/printjobs
+Content-Type: application/json
+
+{
+  "modelName": "Benchy",
+  "printerId": 1,
+  "filamentId": 1,
+  "estimatedGrams": 15
+}
+
+### Start job 1 → 200
+POST {{host}}/api/printjobs/1/start
+
+### Complete job 1 → 200
+POST {{host}}/api/printjobs/1/complete
+Content-Type: application/json
+
+{
+  "actualGrams": 14.5
+}
+
+### Check filament → remainingWeightGrams should be 985.5
+GET {{host}}/api/filaments/1
+
+### ───────────── Fail flow ─────────────
+
+### Create second job
+POST {{host}}/api/printjobs
+Content-Type: application/json
+
+{
+  "modelName": "Vase",
+  "printerId": 1,
+  "filamentId": 1,
+  "estimatedGrams": 80
+}
+
+### Start job 2
+POST {{host}}/api/printjobs/2/start
+
+### Fail job 2 (with 30 g wasted)
+POST {{host}}/api/printjobs/2/fail
+Content-Type: application/json
+
+{
+  "reason": "Spaghetti after layer 40",
+  "gramsUsed": 30
 }
 
 ###
-
-GET {{PrintTracker.Api_HostAddress}}/api/filaments/1
+GET {{host}}/api/printjobs/2
 Content-Type: application/json
 
-###
+### Check filament → should now be 955.5
+GET {{host}}/api/filaments/1
 
-GET {{PrintTracker.Api_HostAddress}}/api/filaments/999
+### ───────────── Error cases ─────────────
+
+### Start job 1 again → 409 (already completed)
+POST {{host}}/api/printjobs/1/start
+
+### Non-existent job → 404
+POST {{host}}/api/printjobs/999/start
+
+### Non-existent printer → 400
+POST {{host}}/api/printjobs
 Content-Type: application/json
+
+{
+  "modelName": "Test",
+  "printerId": 999,
+  "filamentId": 1
+}
+
+### Empty model name → 400
+POST {{host}}/api/printjobs
+Content-Type: application/json
+
+{
+  "modelName": "",
+  "printerId": 1,
+  "filamentId": 1
+}
+
+### ───────────── Queries ─────────────
+
+### All jobs
+GET {{host}}/api/printjobs
+
+### Only completed
+GET {{host}}/api/printjobs?status=Completed
+
+### Job with details
+GET {{host}}/api/printjobs/1

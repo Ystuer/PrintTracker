@@ -1,3 +1,4 @@
+using PrintTracker.Api.ExceptionHandling;
 using PrintTracker.Infrastructure.Persistence;
 using System.Text.Json.Serialization;
 
@@ -11,7 +12,11 @@ builder.Services.AddInfrastructure(builder.Configuration);
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
 
+builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+
 var app = builder.Build();
+app.UseExceptionHandler();
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())

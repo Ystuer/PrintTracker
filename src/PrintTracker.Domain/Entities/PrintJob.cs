@@ -54,7 +54,7 @@ public class PrintJob
     {
         if (JobStatus != PrintJobStatus.InProgress)
             throw new InvalidOperationException("Print job can only be failed if it is in the InProgress status.");
-        ArgumentException.ThrowIfNullOrEmpty(failureReason);
+        ArgumentException.ThrowIfNullOrWhiteSpace(failureReason);
         FailureReason = failureReason;
         JobStatus = PrintJobStatus.Failed;
         CompletedAt = DateTime.UtcNow;
