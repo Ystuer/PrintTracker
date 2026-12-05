@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using PrintTracker.Application.Abstractions.Persistence;
+using PrintTracker.Application.Costing;
 using PrintTracker.Application.PrintJobs;
 using PrintTracker.Domain.Entities;
 using PrintTracker.Domain.Enums;
@@ -14,13 +15,15 @@ public class PrintJobsController : ControllerBase
     private readonly IFilamentRepository _filaments;
     private readonly IPrinterRepository _printers;
     private readonly IUnitOfWork _unitOfWork;
+    private readonly IEnumerable<ICostStrategy> _costStrategies;
 
-    public PrintJobsController(IPrintJobRepository printJobs, IFilamentRepository filaments, IPrinterRepository printers, IUnitOfWork unitOfWork)
+    public PrintJobsController(IPrintJobRepository printJobs, IFilamentRepository filaments, IPrinterRepository printers, IUnitOfWork unitOfWork, IEnumerable<ICostStrategy> costStrategies)
     {
         _printJobs = printJobs;
         _filaments = filaments;
         _printers = printers;
         _unitOfWork = unitOfWork;
+        _costStrategies = costStrategies;
     }
 
     [HttpGet("{id}")]
@@ -29,6 +32,26 @@ public class PrintJobsController : ControllerBase
         var printJob = await _printJobs.GetByIdWithDetailsAsync(id, ct);
         if (printJob is null) return NotFound();
         return Ok(printJob.ToDto());
+    }
+
+    [HttpGet("{id}/cost")]
+    public async Task<ActionResult<CostDto>> GetCost( [FromRoute] int id, [FromQuery] string method = "filament", CancellationToken ct = default )
+    {
+        var printJob = await _printJobs.GetByIdWithDetailsAsync(id, ct);
+        if (printJob is null) return NotFound();
+
+        var costStrategy = _costStrategies.FirstOrDefault(cs => string.Equals(cs.Name, method, StringComparison.OrdinalIgnoreCase));
+        if (costStrategy is null) return Problem(detail: $"Costing method '{method}' not found. Valid options are: {string.Join(", ", _costStrategies.Select(cs => cs.Name))}.", statusCode: 400);
+
+        var grams = printJob.ActualGrams ?? printJob.EstimatedGrams;
+        if (grams is null) return Problem(detail: "No actual or estimated grams known for this job yet.", statusCode: 400);
+
+        var duration = (printJob.CompletedAt - printJob.StartedAt) ?? TimeSpan.Zero;
+        
+        var input = new CostInput(grams.Value, printJob.Filament.PricePerKg, duration);
+        var total = Math.Round(costStrategy.Calculate(input), 2);
+
+        return Ok(new CostDto(costStrategy.Name, total));
     }
 
     [HttpGet]

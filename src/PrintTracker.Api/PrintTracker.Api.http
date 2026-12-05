@@ -84,6 +84,17 @@ Content-Type: application/json
 ### Check filament → should now be 955.5
 GET {{host}}/api/filaments/1
 
+### ───────────── Cost cases ─────────────
+
+###
+GET {{host}}/api/printjobs/1/cost
+
+###
+GET {{host}}/api/printjobs/1/cost?method=Electricity
+
+###
+GET {{host}}/api/printjobs/1/cost?method=Magic
+
 ### ───────────── Error cases ─────────────
 
 ### Start job 1 again → 409 (already completed)
