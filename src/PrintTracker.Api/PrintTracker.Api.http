@@ -39,14 +39,14 @@ Content-Type: application/json
 }
 
 ### Start job 1 → 200
-POST {{host}}/api/printjobs/1/start
+POST {{host}}/api/printjobs/4/start
 
 ### Complete job 1 → 200
-POST {{host}}/api/printjobs/1/complete
+POST {{host}}/api/printjobs/4/complete
 Content-Type: application/json
 
 {
-  "actualGrams": 14.5
+  "actualGrams": 40
 }
 
 ### Check filament → remainingWeightGrams should be 985.5

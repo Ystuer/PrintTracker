@@ -16,5 +16,6 @@ public class FilamentConfiguration : IEntityTypeConfiguration<Filament>
         builder.Property(f => f.SpoolWeightGrams);
         builder.Property(f => f.RemainingWeightGrams);
         builder.Property(f => f.PricePerKg).HasPrecision(10, 2);
+        builder.Ignore(f => f.DomainEvents);
     }
 }
