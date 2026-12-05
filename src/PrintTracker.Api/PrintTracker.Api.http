@@ -95,6 +95,10 @@ GET {{host}}/api/printjobs/1/cost?method=Electricity
 ###
 GET {{host}}/api/printjobs/1/cost?method=Magic
 
+### ───────────── Factory cases ─────────────
+
+GET {{host}}/api/filaments/1/profile
+
 ### ───────────── Error cases ─────────────
 
 ### Start job 1 again → 409 (already completed)

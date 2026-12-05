@@ -2,6 +2,7 @@
 using PrintTracker.Application.Abstractions.Persistence;
 using PrintTracker.Application.Filaments;
 using PrintTracker.Domain.Entities;
+using PrintTracker.Domain.Materials;
 
 namespace PrintTracker.Api.Controllers;
 
@@ -31,6 +32,15 @@ public class FilamentsController : ControllerBase
         var filament = await _filaments.GetByIdAsync(id, ct);
         if (filament == null) return NotFound();
         return Ok(filament.ToDTO());
+    }
+
+    [HttpGet("{id}/profile")]
+    public async Task<ActionResult<MaterialProfileDto>> GetProfile([FromRoute] int id, CancellationToken ct)
+    {
+        var filament = await _filaments.GetByIdAsync(id, ct);
+        if (filament is null) return NotFound();
+        var profile = MaterialProfileFactory.Create(filament.Material);
+        return Ok(profile.ToDto(filament));
     }
 
     [HttpPost]
