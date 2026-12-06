@@ -20,14 +20,14 @@ public class FilamentsController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<ActionResult<IEnumerable<FilamentDTO>>> GetAll(CancellationToken ct)
+    public async Task<ActionResult<IEnumerable<FilamentDto>>> GetAll(CancellationToken ct)
     {
         var filaments = await _filaments.GetAllAsync(ct);
         return Ok(filaments.Select(f => f.ToDTO()));
     }
 
     [HttpGet("{id}")]
-    public async Task<ActionResult<FilamentDTO>> GetById([FromRoute] int id, CancellationToken ct)
+    public async Task<ActionResult<FilamentDto>> GetById([FromRoute] int id, CancellationToken ct)
     {
         var filament = await _filaments.GetByIdAsync(id, ct);
         if (filament == null) return NotFound();
@@ -44,7 +44,7 @@ public class FilamentsController : ControllerBase
     }
 
     [HttpPost]
-    public async Task<ActionResult<FilamentDTO>> Create(CreateFilamentRequest request, CancellationToken ct)
+    public async Task<ActionResult<FilamentDto>> Create(CreateFilamentRequest request, CancellationToken ct)
     {
         var filament = new Filament(request.Brand, request.Color, request.Material, request.SpoolWeightGrams, request.PricePerKg, request.DiameterMm ?? 1.75);
         _filaments.Add(filament);

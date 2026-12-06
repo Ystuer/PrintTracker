@@ -1,0 +1,156 @@
+﻿using PrintTracker.Application.Costing;
+using PrintTracker.Application.Filaments;
+using PrintTracker.Application.Printers;
+using PrintTracker.Application.PrintJobs;
+using PrintTracker.Domain.Enums;
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace PrintTracker.Tests.Integration;
+
+public class PrintJobsApiTests : IClassFixture<PrintTrackerApiFactory>
+{
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
+    {
+        Converters = { new JsonStringEnumConverter() }
+    };
+
+    private readonly HttpClient _client;
+
+    public PrintJobsApiTests(PrintTrackerApiFactory factory)
+    {
+        _client = factory.CreateClient();
+    }
+
+    private async Task<FilamentDto> CreateFilamentAsync(double spoolWeightGrams = 1000)
+    {
+        var response = await _client.PostAsJsonAsync("api/filaments",
+            new CreateFilamentRequest("eSun", "Black", Material.PLA, spoolWeightGrams, 19.99m), Json);
+        response.EnsureSuccessStatusCode();
+        return (await response.Content.ReadFromJsonAsync<FilamentDto>(Json));
+    }
+
+    private async Task<PrinterDto> CreatePrinterAsync()
+    {
+        var response = await _client.PostAsJsonAsync("/api/printers",
+            new CreatePrinterRequest("Test Ender", "Ender 3 Pro", 0.4), Json);
+        response.EnsureSuccessStatusCode();
+        return (await response.Content.ReadFromJsonAsync<PrinterDto>(Json))!;
+    }
+
+    private async Task<PrintJobDto> CreateJobAsync(int printerId, int filamentId)
+    {
+        var response = await _client.PostAsJsonAsync("/api/printjobs",
+            new CreatePrintJobRequest("Benchy", printerId, filamentId, 15), Json);
+        response.EnsureSuccessStatusCode();
+        return (await response.Content.ReadFromJsonAsync<PrintJobDto>(Json))!;
+    }
+
+    // Tests
+
+    [Fact]
+    public async Task CompleteJob_ConsumesFilament()
+    {
+        // Arrange
+        var filament = await CreateFilamentAsync(1000);
+        var printer = await CreatePrinterAsync();
+        var job = await CreateJobAsync(printer.Id, filament.Id);
+        (await _client.PostAsync($"/api/printjobs/{job.Id}/start", null)).EnsureSuccessStatusCode();
+
+        // Act
+        var response = await _client.PostAsJsonAsync($"/api/printjobs/{job.Id}/complete",
+            new CompletePrintJobRequest(25), Json);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        var completed = await response.Content.ReadFromJsonAsync<PrintJobDto>(Json);
+        Assert.Equal(PrintJobStatus.Completed, completed!.JobStatus);
+
+        var updatedFilament = await _client.GetFromJsonAsync<FilamentDto>($"/api/filaments/{filament.Id}", Json);
+        Assert.Equal(975, updatedFilament!.RemainingWeightGrams);
+    }
+
+    [Fact]
+    public async Task StartJob_UnknownId_Returns404()
+    {
+        var response = await _client.PostAsync("/api/printjobs/999999/start", null);
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task StartJob_Twice_Returns409()
+    {
+        // Arrange
+        var filament = await CreateFilamentAsync();
+        var printer = await CreatePrinterAsync();
+        var job = await CreateJobAsync(printer.Id, filament.Id);
+        (await _client.PostAsync($"/api/printjobs/{job.Id}/start", null)).EnsureSuccessStatusCode();
+
+        // Act
+        var response = await _client.PostAsync($"/api/printjobs/{job.Id}/start", null);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task CreateJob_UnknownPrinter_Returns400()
+    {
+        // Arrange
+        var filament = await CreateFilamentAsync();
+
+        // Act
+        var response = await _client.PostAsJsonAsync("/api/printjobs",
+            new CreatePrintJobRequest("Benchy", 999999, filament.Id, 15), Json);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task FailJob_WithGramsUsed_ConsumesFilament()
+    {
+        // Arrange
+        var filament = await CreateFilamentAsync(1000);
+        var printer = await CreatePrinterAsync();
+        var job = await CreateJobAsync(printer.Id, filament.Id);
+        (await _client.PostAsync($"/api/printjobs/{job.Id}/start", null)).EnsureSuccessStatusCode();
+
+        // Act
+        var response = await _client.PostAsJsonAsync($"/api/printjobs/{job.Id}/fail",
+            new FailPrintJobRequest("Spaghetti after layer 40", 30), Json);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        var failed = await response.Content.ReadFromJsonAsync<PrintJobDto>(Json);
+        Assert.Equal(PrintJobStatus.Failed, failed!.JobStatus);
+        Assert.Equal("Spaghetti after layer 40", failed.FailureReason);
+
+        var updatedFilament = await _client.GetFromJsonAsync<FilamentDto>($"/api/filaments/{filament.Id}", Json);
+        Assert.Equal(970, updatedFilament!.RemainingWeightGrams);
+    }
+
+    [Fact]
+    public async Task GetCost_CompletedJob_ReturnsFilamentCost()
+    {
+        // Arrange: 100 g at 19.99 €/kg = 1.999 → rounded to 2.00
+        var filament = await CreateFilamentAsync();
+        var printer = await CreatePrinterAsync();
+        var job = await CreateJobAsync(printer.Id, filament.Id);
+        (await _client.PostAsync($"/api/printjobs/{job.Id}/start", null)).EnsureSuccessStatusCode();
+        (await _client.PostAsJsonAsync($"/api/printjobs/{job.Id}/complete",
+            new CompletePrintJobRequest(100), Json)).EnsureSuccessStatusCode();
+
+        // Act
+        var cost = await _client.GetFromJsonAsync<CostDto>($"/api/printjobs/{job.Id}/cost?method=filament", Json);
+
+        // Assert
+        Assert.Equal("filament", cost!.Method);
+        Assert.Equal(2.00m, cost.Total);
+    }
+}

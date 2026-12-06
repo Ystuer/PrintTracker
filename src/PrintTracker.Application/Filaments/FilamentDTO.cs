@@ -2,7 +2,7 @@
 
 namespace PrintTracker.Application.Filaments;
 
-public record FilamentDTO
+public record FilamentDto
 (
     int Id,
     string Brand,

@@ -20,8 +20,8 @@ public class Filament : Entity
 
     public Filament(string brand, string color, Material material, double spoolWeightGrams, decimal pricePerKg, double diameterMm = DefaultDiameterMm)
     {
-        ArgumentException.ThrowIfNullOrEmpty(brand);
-        ArgumentException.ThrowIfNullOrEmpty(color);
+        ArgumentException.ThrowIfNullOrWhiteSpace(brand);
+        ArgumentException.ThrowIfNullOrWhiteSpace(color);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(spoolWeightGrams);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(pricePerKg);
         if (diameterMm is not (1.75 or 2.85))

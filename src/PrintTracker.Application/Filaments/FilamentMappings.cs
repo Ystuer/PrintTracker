@@ -5,9 +5,9 @@ namespace PrintTracker.Application.Filaments;
 
 public static class FilamentMappings
 {
-    public static FilamentDTO ToDTO(this Filament filament)
+    public static FilamentDto ToDTO(this Filament filament)
     {
-        return new FilamentDTO(
+        return new FilamentDto(
             filament.Id,
             filament.Brand,
             filament.Color,
