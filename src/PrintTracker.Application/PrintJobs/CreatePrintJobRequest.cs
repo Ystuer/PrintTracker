@@ -1,6 +1,6 @@
 ﻿namespace PrintTracker.Application.PrintJobs;
 
-public record PrintJobRequests
+public record CreatePrintJobRequest
 (
     string ModelName,
     int PrinterId,
