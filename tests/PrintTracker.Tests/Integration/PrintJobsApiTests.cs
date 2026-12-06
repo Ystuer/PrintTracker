@@ -51,6 +51,14 @@ public class PrintJobsApiTests : IClassFixture<PrintTrackerApiFactory>
     // Tests
 
     [Fact]
+    public async Task TestDataBaseConnection_ReturnsLive()
+    {
+        var response = await _client.PostAsync("/health/ready", null);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    [Fact]
     public async Task CompleteJob_ConsumesFilament()
     {
         // Arrange

@@ -21,6 +21,7 @@ public static class DependencyInjection
                 npgsqlOptions.EnableRetryOnFailure();
             });
         });
+        services.AddHealthChecks().AddDbContextCheck<AppDbContext>("database", tags: ["ready"]);
         services.AddScoped<IFilamentRepository, FilamentRepository>();
         services.AddScoped<IPrinterRepository, PrinterRepository>();
         services.AddScoped<IPrintJobRepository, PrintJobRepository>();
