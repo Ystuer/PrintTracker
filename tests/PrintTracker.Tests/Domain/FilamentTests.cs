@@ -1,6 +1,7 @@
 ﻿using PrintTracker.Domain.Entities;
 using PrintTracker.Domain.Enums;
 using PrintTracker.Domain.Events;
+using PrintTracker.Domain.Exceptions;
 using PrintTracker.Tests.Domain.Builders;
 
 namespace PrintTracker.Tests.Domain;
@@ -22,15 +23,16 @@ public class FilamentTests
     [InlineData("   ")]
     public void Constructor_EmptyBrand_Throws(string brand)
     {
-        Assert.ThrowsAny<ArgumentException>(() =>
+        Assert.Throws<DomainValidationException>(() =>
             new Filament(brand, "Black", Material.PLA, 1000, 19.99m));
     }
 
     [Fact]
     public void Constructor_InvalidDiameter_Throws()
     {
-        Assert.ThrowsAny<ArgumentException>(() =>
+        var ex = Assert.Throws<DomainValidationException>(() =>
             new Filament("eSun", "Black", Material.PLA, 1000, 19.99m, diameterMm: 2.0));
+        Assert.Contains("Diameter", ex.Message);
     }
 
     // Consume Tests
@@ -57,7 +59,7 @@ public class FilamentTests
     public void Consume_MoreThanRemaining_Throws()
     {
         var filament = new FilamentBuilder().Build();
-        Assert.Throws<InvalidOperationException>(() => filament.Consume(1001));
+        Assert.Throws<DomainRuleException>(() => filament.Consume(1001));
     }
 
     [Theory]
@@ -66,7 +68,7 @@ public class FilamentTests
     public void Consume_ZeroOrNegative_Throws(double grams)
     {
         var filament = new FilamentBuilder().Build();
-        Assert.Throws<ArgumentOutOfRangeException>(() => filament.Consume(grams));
+        Assert.Throws<DomainValidationException>(() => filament.Consume(grams));
     }
 
     // Low stock Tests

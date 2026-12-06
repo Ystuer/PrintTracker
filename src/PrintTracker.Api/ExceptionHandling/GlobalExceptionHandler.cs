@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
+using PrintTracker.Domain.Exceptions;
 
 namespace PrintTracker.Api.ExceptionHandling;
 
@@ -18,12 +19,12 @@ public class GlobalExceptionHandler : IExceptionHandler
     {
         var (status, title) = exception switch
         {
-            ArgumentException => (StatusCodes.Status400BadRequest, "Invalid input"),
-            InvalidOperationException => (StatusCodes.Status409Conflict, "Action not allowed"),
+            DomainValidationException => (StatusCodes.Status400BadRequest, "Invalid input"),
+            DomainRuleException => (StatusCodes.Status409Conflict, "Action not allowed"),
             _ => (StatusCodes.Status500InternalServerError, "Something went wrong")
         };
 
-        if (status == StatusCodes.Status500InternalServerError) 
+        if (status == StatusCodes.Status500InternalServerError)
             _logger.LogError(exception, "Unhandled exception");
 
         httpContext.Response.StatusCode = status;
@@ -36,7 +37,7 @@ public class GlobalExceptionHandler : IExceptionHandler
             {
                 Status = status,
                 Title = title,
-                Detail = status == StatusCodes.Status500InternalServerError ? null : exception.Message
+                Detail = exception is DomainException ? exception.Message : null
             }
         });
     }

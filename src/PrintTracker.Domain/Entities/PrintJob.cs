@@ -1,4 +1,6 @@
-﻿using PrintTracker.Domain.Enums;
+﻿using PrintTracker.Domain.Common;
+using PrintTracker.Domain.Enums;
+using PrintTracker.Domain.Exceptions;
 
 namespace PrintTracker.Domain.Entities;
 
@@ -20,10 +22,10 @@ public class PrintJob
 
     public PrintJob(string modelName, int printerId, int filamentId, double? estimatedGrams)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(modelName);
-        ArgumentOutOfRangeException.ThrowIfNegative(printerId);
-        ArgumentOutOfRangeException.ThrowIfNegative(filamentId);
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(estimatedGrams ?? 0);
+        Guard.NotEmpty(modelName);
+        Guard.Positive(printerId);
+        Guard.Positive(filamentId);
+        Guard.Positive(estimatedGrams ?? 0);
 
         ModelName = modelName;
         PrinterId = printerId;
@@ -35,7 +37,7 @@ public class PrintJob
     public void Start()
     {
         if (JobStatus != PrintJobStatus.Planned)
-            throw new InvalidOperationException("Print job can only be started if it is in the Planned status.");
+            throw new DomainRuleException("Print job can only be started if it is in the Planned status.");
         JobStatus = PrintJobStatus.InProgress;
         StartedAt = DateTime.UtcNow;
     }
@@ -43,8 +45,8 @@ public class PrintJob
     public void Complete(double actualGrams)
     {
         if (JobStatus != PrintJobStatus.InProgress)
-            throw new InvalidOperationException("Print job can only be completed if it is in the InProgress status.");
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(actualGrams);
+            throw new DomainRuleException("Print job can only be completed if it is in the InProgress status.");
+        Guard.Positive(actualGrams);
         ActualGrams = actualGrams;
         JobStatus = PrintJobStatus.Completed;
         CompletedAt = DateTime.UtcNow;
@@ -53,8 +55,8 @@ public class PrintJob
     public void Fail(string failureReason)
     {
         if (JobStatus != PrintJobStatus.InProgress)
-            throw new InvalidOperationException("Print job can only be failed if it is in the InProgress status.");
-        ArgumentException.ThrowIfNullOrWhiteSpace(failureReason);
+            throw new DomainRuleException("Print job can only be failed if it is in the InProgress status.");
+        Guard.NotEmpty(failureReason);
         FailureReason = failureReason;
         JobStatus = PrintJobStatus.Failed;
         CompletedAt = DateTime.UtcNow;

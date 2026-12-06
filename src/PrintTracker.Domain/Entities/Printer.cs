@@ -1,4 +1,6 @@
-﻿namespace PrintTracker.Domain.Entities;
+﻿using PrintTracker.Domain.Common;
+
+namespace PrintTracker.Domain.Entities;
 
 public class Printer
 {
@@ -9,9 +11,9 @@ public class Printer
 
     public Printer(string name, string model, double nozzleDiameterMm)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(name);
-        ArgumentException.ThrowIfNullOrWhiteSpace(model);
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(nozzleDiameterMm);
+        Guard.NotEmpty(name);
+        Guard.NotEmpty(model);
+        Guard.Positive(nozzleDiameterMm);
 
         Name = name;
         Model = model;

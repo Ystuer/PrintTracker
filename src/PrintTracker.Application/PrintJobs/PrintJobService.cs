@@ -2,6 +2,7 @@
 using PrintTracker.Application.Costing;
 using PrintTracker.Domain.Entities;
 using PrintTracker.Domain.Enums;
+using PrintTracker.Domain.Exceptions;
 
 namespace PrintTracker.Application.PrintJobs;
 
@@ -40,11 +41,11 @@ public class PrintJobService : IPrintJobService
     {
         var filament = await _filaments.GetByIdAsync(request.FilamentId, ct);
         if (filament is null)
-           throw new ArgumentException($"Filament with ID {request.FilamentId} not found.");
+           throw new DomainValidationException($"Filament with ID {request.FilamentId} not found.");
 
         var printer = await _printers.GetByIdAsync(request.PrinterId, ct);
         if (printer is null)
-            throw new ArgumentException($"Printer with ID {request.PrinterId} not found.");
+            throw new DomainValidationException($"Printer with ID {request.PrinterId} not found.");
 
         var printJob = new PrintJob(request.ModelName, request.PrinterId, request.FilamentId, request.EstimatedGrams);
         _printJobs.Add(printJob);
@@ -90,10 +91,10 @@ public class PrintJobService : IPrintJobService
         if (printJob is null) return null;
 
         var costStrategy = _costStrategies.FirstOrDefault(cs => string.Equals(cs.Name, method, StringComparison.OrdinalIgnoreCase));
-        if (costStrategy is null) throw new ArgumentException($"Costing method '{method}' not found. Valid options are: {string.Join(", ", _costStrategies.Select(cs => cs.Name))}.");
+        if (costStrategy is null) throw new DomainValidationException($"Costing method '{method}' not found. Valid options are: {string.Join(", ", _costStrategies.Select(cs => cs.Name))}.");
 
         var grams = printJob.ActualGrams ?? printJob.EstimatedGrams;
-        if (grams is null) throw new InvalidOperationException("No actual or estimated grams known for this job yet.");
+        if (grams is null) throw new DomainRuleException("No actual or estimated grams known for this job yet.");
 
         var duration = (printJob.CompletedAt - printJob.StartedAt) ?? TimeSpan.Zero;
 

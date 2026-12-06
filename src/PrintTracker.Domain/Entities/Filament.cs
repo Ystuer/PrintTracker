@@ -1,6 +1,7 @@
 ﻿using PrintTracker.Domain.Common;
 using PrintTracker.Domain.Enums;
 using PrintTracker.Domain.Events;
+using PrintTracker.Domain.Exceptions;
 
 namespace PrintTracker.Domain.Entities;
 
@@ -20,12 +21,12 @@ public class Filament : Entity
 
     public Filament(string brand, string color, Material material, double spoolWeightGrams, decimal pricePerKg, double diameterMm = DefaultDiameterMm)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(brand);
-        ArgumentException.ThrowIfNullOrWhiteSpace(color);
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(spoolWeightGrams);
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(pricePerKg);
+        Guard.NotEmpty(brand);
+        Guard.NotEmpty(color);
+        Guard.Positive(spoolWeightGrams);
+        Guard.Positive(pricePerKg);
         if (diameterMm is not (1.75 or 2.85))
-            throw new ArgumentOutOfRangeException("Diameter must be either 1.75 or 2.85.", nameof(diameterMm));
+            throw new DomainValidationException("Diameter must be either 1.75 or 2.85.");
 
         Brand = brand;
         Color = color;
@@ -38,31 +39,29 @@ public class Filament : Entity
 
     public bool IsLow(double thresholdGrams)
     {
-        if (thresholdGrams <= 0)
-            throw new ArgumentOutOfRangeException("Threshold grams must be a positive value.", nameof(thresholdGrams));
+        Guard.Positive(thresholdGrams);
         if (RemainingWeightGrams < thresholdGrams) return true; return false;
     }
 
     public void Consume(double grams)
     {
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(grams);
+        Guard.Positive(grams);
         if (grams > RemainingWeightGrams)
-            throw new InvalidOperationException("Cannot consume more filament than is remaining.");
+            throw new DomainRuleException("Cannot consume more filament than is remaining.");
 
         var wasLow = IsLow(LowStockThresholdGrams);
 
         RemainingWeightGrams -= grams;
 
         var isLowNow = IsLow(LowStockThresholdGrams);
-        
-        if(!wasLow && isLowNow)
+
+        if (!wasLow && isLowNow)
             Raise(new FilamentRanLowEvent(Id, Brand, Color, RemainingWeightGrams));
     }
 
     public decimal CostFor(double grams)
     {
-        if (grams <= 0)
-            throw new ArgumentOutOfRangeException("Grams must be a positive value.", nameof(grams));
+        Guard.Positive(grams);
         return PricePerKg * (decimal)(grams / 1000.0);
     }
 }

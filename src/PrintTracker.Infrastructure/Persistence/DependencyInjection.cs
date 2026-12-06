@@ -3,6 +3,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using PrintTracker.Application.Abstractions.Events;
 using PrintTracker.Application.Abstractions.Persistence;
+using PrintTracker.Domain.Exceptions;
 using PrintTracker.Infrastructure.Persistence.Repositories;
 
 namespace PrintTracker.Infrastructure.Persistence;
@@ -11,7 +12,7 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration config)
     {
-        var connectionString = config.GetConnectionString("DefaultConnection") ?? throw new InvalidOperationException("Connection string 'DefaultConnection' is not found.");
+        var connectionString = config.GetConnectionString("DefaultConnection") ?? throw new DomainValidationException("Connection string 'DefaultConnection' is not found.");
 
         services.AddDbContext<AppDbContext>(options =>
         {

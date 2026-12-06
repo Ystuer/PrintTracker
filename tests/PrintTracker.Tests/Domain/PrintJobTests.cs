@@ -1,4 +1,5 @@
 ﻿using PrintTracker.Domain.Enums;
+using PrintTracker.Domain.Exceptions;
 using PrintTracker.Tests.Domain.Builders;
 
 namespace PrintTracker.Tests.Domain;
@@ -35,7 +36,7 @@ public class PrintJobTests
     {
         var job = new PrintJobBuilder().Started().Build();
 
-        Assert.Throws<InvalidOperationException>(() => job.Start());
+        Assert.Throws<DomainRuleException>(() => job.Start());
     }
 
     [Fact]
@@ -43,7 +44,7 @@ public class PrintJobTests
     {
         var job = new PrintJobBuilder().Completed().Build();
 
-        Assert.Throws<InvalidOperationException>(() => job.Start());
+        Assert.Throws<DomainRuleException>(() => job.Start());
     }
 
     // ── Complete ──
@@ -65,7 +66,7 @@ public class PrintJobTests
     {
         var job = new PrintJobBuilder().Build();
 
-        Assert.Throws<InvalidOperationException>(() => job.Complete(14.5));
+        Assert.Throws<DomainRuleException>(() => job.Complete(14.5));
     }
 
     [Fact]
@@ -73,7 +74,7 @@ public class PrintJobTests
     {
         var job = new PrintJobBuilder().Failed().Build();
 
-        Assert.Throws<InvalidOperationException>(() => job.Complete(14.5));
+        Assert.Throws<DomainRuleException>(() => job.Complete(14.5));
     }
 
     // ── Fail ──
@@ -95,7 +96,7 @@ public class PrintJobTests
     {
         var job = new PrintJobBuilder().Build();
 
-        Assert.Throws<InvalidOperationException>(() => job.Fail("spaghetti"));
+        Assert.Throws<DomainRuleException>(() => job.Fail("spaghetti"));
     }
 
     [Theory]
@@ -105,6 +106,6 @@ public class PrintJobTests
     {
         var job = new PrintJobBuilder().Started().Build();
 
-        Assert.ThrowsAny<ArgumentException>(() => job.Fail(reason));
+        Assert.ThrowsAny<DomainValidationException>(() => job.Fail(reason));
     }
 }
