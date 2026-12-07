@@ -110,6 +110,36 @@ namespace PrintTracker.Infrastructure.Migrations
                     b.ToTable("PrintJobs");
                 });
 
+            modelBuilder.Entity("PrintTracker.Domain.Entities.PrintJobHistoryEntry", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<string>("Details")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<DateTime>("OccurredAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("PrintJobId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PrintJobId");
+
+                    b.ToTable("PrintJobHistoryEntry");
+                });
+
             modelBuilder.Entity("PrintTracker.Domain.Entities.Printer", b =>
                 {
                     b.Property<int>("Id")
@@ -153,6 +183,20 @@ namespace PrintTracker.Infrastructure.Migrations
                     b.Navigation("Filament");
 
                     b.Navigation("Printer");
+                });
+
+            modelBuilder.Entity("PrintTracker.Domain.Entities.PrintJobHistoryEntry", b =>
+                {
+                    b.HasOne("PrintTracker.Domain.Entities.PrintJob", null)
+                        .WithMany("History")
+                        .HasForeignKey("PrintJobId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("PrintTracker.Domain.Entities.PrintJob", b =>
+                {
+                    b.Navigation("History");
                 });
 #pragma warning restore 612, 618
         }

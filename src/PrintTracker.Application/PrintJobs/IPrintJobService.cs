@@ -14,4 +14,6 @@ public interface IPrintJobService
     Task<PrintJobDto?> FailAsync(int id, FailPrintJobRequest request, CancellationToken ct = default);
 
     Task<CostDto?> GetCostAsync(int id, string method, CancellationToken ct = default);
+
+    Task<IReadOnlyList<PrintJobHistoryEntryDto>?> GetHistoryAsync(int id, CancellationToken ct = default);
 }

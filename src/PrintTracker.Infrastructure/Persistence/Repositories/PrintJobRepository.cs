@@ -16,6 +16,7 @@ public class PrintJobRepository : Repository<PrintJob>, IPrintJobRepository
         return await Set
             .Include(pj => pj.Printer)
             .Include(pj => pj.Filament)
+            .Include(pj => pj.History)
             .FirstOrDefaultAsync(pj => pj.Id == id, ct);
     }
 

@@ -19,4 +19,13 @@ public static class PrintJobMappings
             printJob.FailureReason
         );
     }
+
+    public static PrintJobHistoryEntryDto ToDto(this PrintJobHistoryEntry entry)
+    {
+        return new PrintJobHistoryEntryDto(
+            entry.Action,
+            entry.Details,
+            entry.OccurredAt
+        );
+    }
 }

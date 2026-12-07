@@ -17,6 +17,9 @@ public class PrintJob
     public DateTime? CompletedAt { get; private set; }
     public string? FailureReason { get; private set; }
 
+    private readonly List<PrintJobHistoryEntry> _history = [];
+    public IReadOnlyList<PrintJobHistoryEntry> History => _history;
+
     public Printer Printer { get; private set; } = null!;
     public Filament Filament { get; private set; } = null!;
 
@@ -25,7 +28,8 @@ public class PrintJob
         Guard.NotEmpty(modelName);
         Guard.Positive(printerId);
         Guard.Positive(filamentId);
-        Guard.Positive(estimatedGrams ?? 0);
+        if (estimatedGrams is not null)
+            Guard.Positive(estimatedGrams.Value, nameof(estimatedGrams));
 
         ModelName = modelName;
         PrinterId = printerId;
@@ -60,5 +64,10 @@ public class PrintJob
         FailureReason = failureReason;
         JobStatus = PrintJobStatus.Failed;
         CompletedAt = DateTime.UtcNow;
+    }
+
+    public void RecordHistory(string action, string? details = null)
+    {
+        _history.Add(new PrintJobHistoryEntry(action, details));
     }
 }

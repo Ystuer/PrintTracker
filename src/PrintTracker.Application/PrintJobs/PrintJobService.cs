@@ -1,5 +1,6 @@
 ﻿using PrintTracker.Application.Abstractions.Persistence;
 using PrintTracker.Application.Costing;
+using PrintTracker.Application.PrintJobs.Commands;
 using PrintTracker.Domain.Entities;
 using PrintTracker.Domain.Enums;
 using PrintTracker.Domain.Exceptions;
@@ -23,52 +24,27 @@ public class PrintJobService : IPrintJobService
         _costStrategies = costStrategies;
     }
 
-    public async Task<PrintJobDto?> CompleteAsync(int id, CompletePrintJobRequest request, CancellationToken ct = default)
-    {
-        var printJob = await _printJobs.GetByIdWithDetailsAsync(id, ct);
-        if (printJob is null)
-            return null;
-
-        printJob.Complete(request.ActualGrams);
-        printJob.Filament.Consume(request.ActualGrams);
-
-        await _unitOfWork.SaveChangesAsync(ct);
-
-        return printJob.ToDto();
-    }
+    public Task<PrintJobDto?> CompleteAsync(int id, CompletePrintJobRequest request, CancellationToken ct = default) => ExecuteAsync(id, new CompletePrintJobCommand(request.ActualGrams), ct);
 
     public async Task<PrintJobDto> CreateAsync(CreatePrintJobRequest request, CancellationToken ct = default)
     {
         var filament = await _filaments.GetByIdAsync(request.FilamentId, ct);
         if (filament is null)
-           throw new DomainValidationException($"Filament with ID {request.FilamentId} not found.");
+            throw new DomainValidationException($"Filament with ID {request.FilamentId} not found.");
 
         var printer = await _printers.GetByIdAsync(request.PrinterId, ct);
         if (printer is null)
             throw new DomainValidationException($"Printer with ID {request.PrinterId} not found.");
 
         var printJob = new PrintJob(request.ModelName, request.PrinterId, request.FilamentId, request.EstimatedGrams);
+        printJob.RecordHistory("Created");
         _printJobs.Add(printJob);
         await _unitOfWork.SaveChangesAsync(ct);
 
         return printJob.ToDto();
     }
 
-    public async Task<PrintJobDto?> FailAsync(int id, FailPrintJobRequest request, CancellationToken ct = default)
-    {
-        var printJob = await _printJobs.GetByIdWithDetailsAsync(id, ct);
-        if (printJob is null)
-            return null;
-
-        printJob.Fail(request.Reason);
-
-        if (request.GramsUsed is > 0)
-            printJob.Filament.Consume(request.GramsUsed.Value);
-
-        await _unitOfWork.SaveChangesAsync(ct);
-
-        return printJob.ToDto();
-    }
+    public Task<PrintJobDto?> FailAsync(int id, FailPrintJobRequest request, CancellationToken ct = default) => ExecuteAsync(id, new FailPrintJobCommand(request.Reason, request.GramsUsed), ct);
 
     public async Task<IReadOnlyList<PrintJobDto>> GetAllAsync(PrintJobStatus? printJobStatus, CancellationToken ct = default)
     {
@@ -104,15 +80,29 @@ public class PrintJobService : IPrintJobService
         return new CostDto(costStrategy.Name, total);
     }
 
-    public async Task<PrintJobDto?> StartAsync(int id, CancellationToken ct = default)
+    public Task<PrintJobDto?> StartAsync(int id, CancellationToken ct = default) => ExecuteAsync(id, new StartPrintJobCommand(), ct);
+
+    private async Task<PrintJobDto?> ExecuteAsync(int id, IPrintJobCommand command, CancellationToken ct = default)
     {
-        var printJob = await _printJobs.GetByIdAsync(id, ct);
-        if (printJob is null)
-            return null;
+        var job = await _printJobs.GetByIdWithDetailsAsync(id, ct);
+        if (job is null) return null;
 
-        printJob.Start();
+        command.Execute(job);
+        job.RecordHistory(command.Name, command.Describe());
+
         await _unitOfWork.SaveChangesAsync(ct);
+        return job.ToDto();
+    }
 
-        return printJob.ToDto();
+    public async Task<IReadOnlyList<PrintJobHistoryEntryDto>?> GetHistoryAsync(int id, CancellationToken ct = default)
+    {
+        var printjob = await _printJobs.GetByIdWithDetailsAsync(id, ct);
+        if (printjob is null) return null;
+
+        return printjob.History
+            .OrderBy(h => h.OccurredAt)
+            .ThenBy(h => h.Id)
+            .Select(h => h.ToDto())
+            .ToList();
     }
 }

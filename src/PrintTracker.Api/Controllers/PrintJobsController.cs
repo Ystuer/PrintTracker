@@ -63,4 +63,11 @@ public class PrintJobsController : ControllerBase
         var result = await _service.FailAsync(id, request, ct);
         return result is null ? NotFound() : Ok(result);
     }
+
+    [HttpGet("{id}/history")]
+    public async Task<ActionResult<IEnumerable<PrintJobHistoryEntryDto>>> GetHistory(int id, CancellationToken ct)
+    {
+        var result = await _service.GetHistoryAsync(id, ct);
+        return result is null ? NotFound() : Ok(result);
+    }
 }

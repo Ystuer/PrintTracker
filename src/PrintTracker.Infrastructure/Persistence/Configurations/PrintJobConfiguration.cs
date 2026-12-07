@@ -22,5 +22,11 @@ public class PrintJobConfiguration : IEntityTypeConfiguration<PrintJob>
                .WithMany()
                .HasForeignKey(pj => pj.FilamentId)
                .OnDelete(DeleteBehavior.Restrict);
+        builder.HasMany(j => j.History)
+            .WithOne()
+            .HasForeignKey(h => h.PrintJobId)
+            .OnDelete(DeleteBehavior.Cascade);
+        builder.Navigation(j => j.History)
+            .UsePropertyAccessMode(PropertyAccessMode.Field);
     }
 }

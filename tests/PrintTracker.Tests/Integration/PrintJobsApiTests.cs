@@ -161,4 +161,52 @@ public class PrintJobsApiTests : IClassFixture<PrintTrackerApiFactory>
         Assert.Equal("filament", cost!.Method);
         Assert.Equal(2.00m, cost.Total);
     }
+
+    [Fact]
+    public async Task GetHistory_AfterStartAndFail_ReturnsThreeEntriesInOrder()
+    {
+        // Arrange
+        var filament = await CreateFilamentAsync();
+        var printer = await CreatePrinterAsync();
+        var job = await CreateJobAsync(printer.Id, filament.Id);
+        (await _client.PostAsync($"/api/printjobs/{job.Id}/start", null)).EnsureSuccessStatusCode();
+        (await _client.PostAsJsonAsync($"/api/printjobs/{job.Id}/fail",
+            new FailPrintJobRequest("Spaghetti after layer 40", 30), Json)).EnsureSuccessStatusCode();
+
+        // Act
+        var history = await _client.GetFromJsonAsync<List<PrintJobHistoryEntryDto>>(
+            $"/api/printjobs/{job.Id}/history", Json);
+
+        // Assert
+        Assert.NotNull(history);
+        Assert.Equal(["Created", "Started", "Failed"], history.Select(h => h.Action));
+        Assert.Equal("Spaghetti after layer 40 (30 g used)", history[2].Details);
+    }
+
+    [Fact]
+    public async Task GetHistory_FailedAttempt_IsNotRecorded()
+    {
+        // Arrange: a job that's still Planned
+        var filament = await CreateFilamentAsync();
+        var printer = await CreatePrinterAsync();
+        var job = await CreateJobAsync(printer.Id, filament.Id);
+
+        // Act: completing without starting is refused (409)
+        var response = await _client.PostAsJsonAsync($"/api/printjobs/{job.Id}/complete",
+            new CompletePrintJobRequest(25), Json);
+        var history = await _client.GetFromJsonAsync<List<PrintJobHistoryEntryDto>>(
+            $"/api/printjobs/{job.Id}/history", Json);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        Assert.Equal(["Created"], history!.Select(h => h.Action));
+    }
+
+    [Fact]
+    public async Task GetHistory_UnknownJob_Returns404()
+    {
+        var response = await _client.GetAsync("/api/printjobs/999999/history");
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
 }
