@@ -12,6 +12,7 @@ public static class PrintJobMappings
             printJob.PrinterId,
             printJob.FilamentId,
             printJob.EstimatedGrams,
+            printJob.EstimatedPrintTime,
             printJob.ActualGrams,
             printJob.JobStatus,
             printJob.StartedAt,

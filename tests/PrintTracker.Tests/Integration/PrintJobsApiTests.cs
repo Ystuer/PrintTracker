@@ -209,4 +209,54 @@ public class PrintJobsApiTests : IClassFixture<PrintTrackerApiFactory>
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
+
+    [Fact]
+    public async Task ImportGcode_ValidFile_CreatesPlannedJobWithEstimate()
+    {
+        // Arrange
+        var filament = await CreateFilamentAsync();
+        var printer = await CreatePrinterAsync();
+        var gcode = """
+        G1 X10 Y10
+        ; total filament used [g] = 114.03
+        ; estimated printing time (normal mode) = 6h 18m 23s
+        """;
+
+        using var form = new MultipartFormDataContent
+    {
+        { new StringContent(gcode), "file", "HotPotCasing.gcode" },
+        { new StringContent(printer.Id.ToString()), "printerId" },
+        { new StringContent(filament.Id.ToString()), "filamentId" }
+    };
+
+        // Act
+        var response = await _client.PostAsync("/api/printjobs/import", form);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+
+        var job = await response.Content.ReadFromJsonAsync<PrintJobDto>(Json);
+        Assert.Equal("HotPotCasing", job!.ModelName);
+        Assert.Equal(114.03, job.EstimatedGrams);
+        Assert.Equal(new TimeSpan(6, 18, 23), job.EstimatedPrintTime);
+        Assert.Equal(PrintJobStatus.Planned, job.JobStatus);
+    }
+
+    [Fact]
+    public async Task ImportGcode_FileWithoutEstimate_Returns400()
+    {
+        var filament = await CreateFilamentAsync();
+        var printer = await CreatePrinterAsync();
+
+        using var form = new MultipartFormDataContent
+    {
+        { new StringContent("G1 X10 Y10"), "file", "broken.gcode" },
+        { new StringContent(printer.Id.ToString()), "printerId" },
+        { new StringContent(filament.Id.ToString()), "filamentId" }
+    };
+
+        var response = await _client.PostAsync("/api/printjobs/import", form);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
 }

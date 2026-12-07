@@ -3,8 +3,10 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using PrintTracker.Application.Abstractions.Events;
 using PrintTracker.Application.Abstractions.Persistence;
+using PrintTracker.Application.Abstractions.Slicing;
 using PrintTracker.Domain.Exceptions;
 using PrintTracker.Infrastructure.Persistence.Repositories;
+using PrintTracker.Infrastructure.Slicing;
 
 namespace PrintTracker.Infrastructure.Persistence;
 
@@ -27,6 +29,7 @@ public static class DependencyInjection
         services.AddScoped<IPrintJobRepository, PrintJobRepository>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddScoped<IDomainEventDispatcher, DomainEventDispatcher>();
+        services.AddSingleton<ISlicerEstimateReader, PrusaSlicerGcodeAdapter>();
         return services;
     }
 }

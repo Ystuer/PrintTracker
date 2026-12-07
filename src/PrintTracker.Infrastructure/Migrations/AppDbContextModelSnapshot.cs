@@ -79,6 +79,9 @@ namespace PrintTracker.Infrastructure.Migrations
                     b.Property<double?>("EstimatedGrams")
                         .HasColumnType("double precision");
 
+                    b.Property<TimeSpan?>("EstimatedPrintTime")
+                        .HasColumnType("interval");
+
                     b.Property<string>("FailureReason")
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");

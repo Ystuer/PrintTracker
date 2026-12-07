@@ -16,4 +16,6 @@ public interface IPrintJobService
     Task<CostDto?> GetCostAsync(int id, string method, CancellationToken ct = default);
 
     Task<IReadOnlyList<PrintJobHistoryEntryDto>?> GetHistoryAsync(int id, CancellationToken ct = default);
+
+    Task<PrintJobDto> ImportFromGcodeAsync(Stream gcode, string fileName, int printerId, int filamentId, string? modelName, CancellationToken ct = default);
 }

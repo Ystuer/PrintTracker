@@ -1,4 +1,5 @@
 ﻿using Microsoft.AspNetCore.Mvc;
+using PrintTracker.Api.Contracts;
 using PrintTracker.Application.Costing;
 using PrintTracker.Application.PrintJobs;
 using PrintTracker.Domain.Enums;
@@ -69,5 +70,16 @@ public class PrintJobsController : ControllerBase
     {
         var result = await _service.GetHistoryAsync(id, ct);
         return result is null ? NotFound() : Ok(result);
+    }
+
+    [HttpPost("import")]
+    [Consumes("multipart/form-data")]
+    public async Task<ActionResult<PrintJobDto>> Import([FromForm] ImportGcodeRequest request, CancellationToken ct)
+    {
+        await using var stream = request.File.OpenReadStream();
+
+        var result = await _service.ImportFromGcodeAsync(stream, request.File.FileName, request.PrinterId, request.FilamentId, request.ModelName, ct);
+
+        return CreatedAtAction(nameof(GetById), new { id = result.Id }, result);
     }
 }

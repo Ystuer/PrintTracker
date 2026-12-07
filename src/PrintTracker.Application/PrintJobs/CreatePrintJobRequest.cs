@@ -5,7 +5,8 @@ public record CreatePrintJobRequest
     string ModelName,
     int PrinterId,
     int FilamentId,
-    double? EstimatedGrams
+    double? EstimatedGrams,
+    TimeSpan? EstimatedPrintTime = null
 );
 
 public record CompletePrintJobRequest(

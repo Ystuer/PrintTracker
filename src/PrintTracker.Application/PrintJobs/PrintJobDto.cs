@@ -9,6 +9,7 @@ public record PrintJobDto
     int PrinterId,
     int FilamentId,
     double? EstimatedGrams,
+    TimeSpan? EstimatedPrintTime,
     double? ActualGrams,
     PrintJobStatus JobStatus,
     DateTime? StartedAt,

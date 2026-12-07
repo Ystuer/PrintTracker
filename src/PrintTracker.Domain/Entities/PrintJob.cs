@@ -11,6 +11,7 @@ public class PrintJob
     public int PrinterId { get; private set; }
     public int FilamentId { get; private set; }
     public double? EstimatedGrams { get; private set; }
+    public TimeSpan? EstimatedPrintTime { get; private set; }
     public double? ActualGrams { get; private set; }
     public PrintJobStatus JobStatus { get; private set; }
     public DateTime? StartedAt { get; private set; }
@@ -23,18 +24,21 @@ public class PrintJob
     public Printer Printer { get; private set; } = null!;
     public Filament Filament { get; private set; } = null!;
 
-    public PrintJob(string modelName, int printerId, int filamentId, double? estimatedGrams)
+    public PrintJob(string modelName, int printerId, int filamentId, double? estimatedGrams, TimeSpan? estimatedPrintTime = null)
     {
         Guard.NotEmpty(modelName);
         Guard.Positive(printerId);
         Guard.Positive(filamentId);
         if (estimatedGrams is not null)
             Guard.Positive(estimatedGrams.Value, nameof(estimatedGrams));
+        if (estimatedPrintTime is { } time && time <= TimeSpan.Zero)
+            throw new DomainValidationException("estimatedPrintTime must be greater than 0.");
 
         ModelName = modelName;
         PrinterId = printerId;
         FilamentId = filamentId;
         EstimatedGrams = estimatedGrams;
+        EstimatedPrintTime = estimatedPrintTime;
         JobStatus = PrintJobStatus.Planned;
     }
 

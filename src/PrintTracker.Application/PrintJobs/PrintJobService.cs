@@ -1,4 +1,5 @@
 ﻿using PrintTracker.Application.Abstractions.Persistence;
+using PrintTracker.Application.Abstractions.Slicing;
 using PrintTracker.Application.Costing;
 using PrintTracker.Application.PrintJobs.Commands;
 using PrintTracker.Domain.Entities;
@@ -14,14 +15,16 @@ public class PrintJobService : IPrintJobService
     private readonly IPrinterRepository _printers;
     private readonly IUnitOfWork _unitOfWork;
     private readonly IEnumerable<ICostStrategy> _costStrategies;
+    private readonly ISlicerEstimateReader _slicer;
 
-    public PrintJobService(IPrintJobRepository printJobs, IFilamentRepository filaments, IPrinterRepository printers, IUnitOfWork unitOfWork, IEnumerable<ICostStrategy> costStrategies)
+    public PrintJobService(IPrintJobRepository printJobs, IFilamentRepository filaments, IPrinterRepository printers, IUnitOfWork unitOfWork, IEnumerable<ICostStrategy> costStrategies, ISlicerEstimateReader slicer)
     {
         _printJobs = printJobs;
         _filaments = filaments;
         _printers = printers;
         _unitOfWork = unitOfWork;
         _costStrategies = costStrategies;
+        _slicer = slicer;
     }
 
     public Task<PrintJobDto?> CompleteAsync(int id, CompletePrintJobRequest request, CancellationToken ct = default) => ExecuteAsync(id, new CompletePrintJobCommand(request.ActualGrams), ct);
@@ -36,7 +39,7 @@ public class PrintJobService : IPrintJobService
         if (printer is null)
             throw new DomainValidationException($"Printer with ID {request.PrinterId} not found.");
 
-        var printJob = new PrintJob(request.ModelName, request.PrinterId, request.FilamentId, request.EstimatedGrams);
+        var printJob = new PrintJob(request.ModelName, request.PrinterId, request.FilamentId, request.EstimatedGrams, request.EstimatedPrintTime);
         printJob.RecordHistory("Created");
         _printJobs.Add(printJob);
         await _unitOfWork.SaveChangesAsync(ct);
@@ -72,7 +75,7 @@ public class PrintJobService : IPrintJobService
         var grams = printJob.ActualGrams ?? printJob.EstimatedGrams;
         if (grams is null) throw new DomainRuleException("No actual or estimated grams known for this job yet.");
 
-        var duration = (printJob.CompletedAt - printJob.StartedAt) ?? TimeSpan.Zero;
+        var duration = (printJob.CompletedAt - printJob.StartedAt) ?? printJob.EstimatedPrintTime ?? TimeSpan.Zero;
 
         var input = new CostInput(grams.Value, printJob.Filament.PricePerKg, duration);
         var total = Math.Round(costStrategy.Calculate(input), 2);
@@ -104,5 +107,17 @@ public class PrintJobService : IPrintJobService
             .ThenBy(h => h.Id)
             .Select(h => h.ToDto())
             .ToList();
+    }
+
+    public async Task<PrintJobDto> ImportFromGcodeAsync(Stream gcode, string fileName, int printerId, int filamentId, string? modelName, CancellationToken ct = default)
+    {
+        var estimate = await _slicer.ReadAsync(gcode, ct);
+
+        var name = string.IsNullOrWhiteSpace(modelName)
+            ? Path.GetFileNameWithoutExtension(fileName)
+            : modelName;
+
+        var request = new CreatePrintJobRequest(name, printerId, filamentId, estimate.Grams, estimate.PrintTime);
+        return await CreateAsync(request, ct);
     }
 }
