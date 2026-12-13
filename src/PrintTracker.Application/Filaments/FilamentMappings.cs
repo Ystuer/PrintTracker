@@ -15,7 +15,8 @@ public static class FilamentMappings
             filament.DiameterMm,
             filament.SpoolWeightGrams,
             filament.RemainingWeightGrams,
-            filament.PricePerKg
+            filament.PricePerKg,
+            filament.IsLow(Filament.LowStockThresholdGrams)
         );
     }
 

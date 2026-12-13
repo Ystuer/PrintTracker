@@ -11,5 +11,6 @@ public record FilamentDto
     double DiameterMm,
     double SpoolWeightGrams,
     double RemainingWeightGrams,
-    decimal PricePerKg
+    decimal PricePerKg,
+    bool IsLow
 );
