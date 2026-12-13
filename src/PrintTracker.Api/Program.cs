@@ -24,6 +24,9 @@ builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 
 var app = builder.Build();
+if (app.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
+    await app.Services.MigrateDatabaseAsync();
+
 app.UseSerilogRequestLogging(options =>
 {
     options.GetLevel = (HttpContext, _, exception) =>

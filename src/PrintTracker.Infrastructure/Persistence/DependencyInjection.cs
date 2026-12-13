@@ -32,4 +32,11 @@ public static class DependencyInjection
         services.AddSingleton<ISlicerEstimateReader, PrusaSlicerGcodeAdapter>();
         return services;
     }
+
+    public static async Task MigrateDatabaseAsync(this IServiceProvider services)
+    {
+        using var scope = services.CreateScope();
+        var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        await context.Database.MigrateAsync();
+    }
 }
